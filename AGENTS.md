@@ -1,0 +1,57 @@
+# Puzzle on ARC
+
+> Built with Arc Studio - money-powered apps in minutes
+
+This is the **project memory** - what Arc Studio remembers about building this app. It helps future agents (or humans) understand and extend the project.
+
+---
+
+## What This App Does
+
+6x6 match-3 game (Classic, Time Attack, Daily Challenge). Scores are replayed and signed by a Bun score server (`server/index.ts`, `bun run server`, port 3001, Vite proxies `/api`), then submitted by the player to `ArcMatch36Score` on Arc Testnet.
+
+Architecture notes:
+- `src/game/` is the deterministic engine (seeded RNG). The browser and the server import the same code, so the server replays moves to recompute the score. Never use Math.random or clocks in it. Tile kind order (USDC, EURC, cirBTC, ETH, Circle, Arc) is part of the seed contract.
+- Contract authorizes via EIP-712 `ScoreAuthorization` signed by `SCORE_SIGNER_PRIVATE_KEY` (in `.env`, never print it). Daily start requires a free wallet signature (prevents someone burning another wallet's daily run).
+- cirBTC and Circle tiles load `public/logos/cirbtc.png` and `public/logos/circle.png` and fall back to marked placeholders when the files are missing. The user said they uploaded official logos, but no files reached the project; ask for them again. Never redraw or approximate the logos.
+- Leaderboards/profiles come from `server/indexer.ts` (reads ScoreSubmitted events from the deployment block into `server/data/index.json`), ranked by `server/leaderboard.ts`. Achievements come from `server/store.ts` player records (verified games) plus indexed events. Submission UI state is `src/blockchain/submissionState.ts`: success only on a mined receipt with status success.
+- Moves must stay >= 500 ms apart (server replay rule), so animation timings in `useGame.ts` must not be shortened, even with animations off.
+
+Deployed (Arc Testnet): `ArcMatch36Score` at `0x9a84014cf4fa85267486c714efe3e39afa142b06`. Owner is the shared platform deployer wallet (cannot be administered by the user; redeploy from your own wallet for production). Signer: `0x6e09dB76CAF8508cA3c1C4D72Cf00513dA3E0650`.
+Mainnet was requested but not configured: the user must confirm the mainnet warning first.
+
+## Tech Stack
+
+- Frontend: React 18, Vite, TypeScript, Tailwind CSS
+- Web3: wagmi v2, viem v2, ConnectKit
+- Contracts: Solidity 0.8.28 + Foundry. Sources in `contracts/`, unit tests in `contracts/test/*.t.sol`. Build with `bun run contracts:build` (`forge build`), test with `bun run contracts:test` (`forge test`).
+- Wallet: injected (MetaMask, etc.)
+- Chain: Arc Testnet (Chain ID: 5042002, imported from `viem/chains`)
+- Token: USDC (6 decimals) (Address: 0x3600000000000000000000000000000000000000, Chain: Arc Testnet)
+- Toasts: Sonner
+
+## Key Files
+
+- `src/App.tsx` - View routing (home, play, leaderboard, daily, how to play)
+- `src/game/` - engine, replay, modes (pure TS, shared with server)
+- `src/hooks/useGame.ts` - game controller and animation sequencing
+- `server/index.ts` - session, replay validation, EIP-712 signer
+- `contracts/ArcMatch36Score.sol` - score contract; tests in `contracts/test/`; `tests/` has engine tests
+- `src/components/` - UI components
+- `src/config.ts` - wagmi config (chains, connectors, transports)
+
+## Share links
+
+- Starter apps already ship `getShareBase`, `buildShareLink` and `installShareSync` in `src/lib/share.ts`; import them instead of rewriting them.
+- Keep shareable state in the URL path or query, not in the `#fragment`.
+- Never put a secret (private key, claim secret, seed phrase, session token, API key) in the URL path or query, encoded or not: every in-app path and query is mirrored to the visitor's studio.arc.io address bar and browser history and reaches servers. A bearer claim secret goes only in the `#fragment` appended to the share link (`` `${await buildShareLink('/claim')}#${secret}` ``) and is read from `location.hash` on load. A link to the app's own share URL shown inside the app must be copy-only or open in a new tab with `target="_blank" rel="noopener noreferrer"`.
+- Build every link a user copies or sends with `buildShareLink()` from `src/lib/share.ts`.
+- Keep the `installShareSync()` call in `src/main.tsx` when editing it; it keeps the Studio address bar in step with in-app navigation.
+- Navigate inside the app with relative links.
+
+## To Run
+
+```bash
+bun install
+bun run dev
+```

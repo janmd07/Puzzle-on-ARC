@@ -1,0 +1,14 @@
+.env
+.env.*
+node_modules
+contracts/out
+contracts/cache
+server/data
+.circle
+recovery_file*
+dist
+console.jsonl
+traces.jsonl
+*.log
+*.tmp
+.DS_Store
