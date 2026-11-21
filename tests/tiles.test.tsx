@@ -50,3 +50,23 @@ describe('six game assets', () => {
     expect(cleared).toBe(0b111111)
   })
 })
+
+describe('cinematic home layer', () => {
+  test('floating tokens are decorative, input-proof and cover all six tokens', async () => {
+    const { FloatingTokens } = await import('../src/components/FloatingTokens')
+    const { SettingsProvider } = await import('../src/lib/settings')
+    const html = renderToString(
+      <SettingsProvider>
+        <FloatingTokens />
+      </SettingsProvider>,
+    )
+    expect(html).toContain('aria-hidden="true"')
+    expect(html).toContain('pointer-events-none')
+    expect((html.match(/class="floater /g) ?? []).length).toBe(14)
+    // One distinct keyframe path per floater, so no two drift alike.
+    expect(new Set(html.match(/@keyframes tk\d+/g)).size).toBe(14)
+    // The layer is not clickable and is never given interactive elements.
+    expect(html).not.toContain('<button')
+    expect(html).not.toContain('<a ')
+  })
+})

@@ -22,32 +22,34 @@ export const KIND_META: KindMeta[] = [
     note: 'Placeholder mark. Not the official cirBTC logo.',
   },
   { name: 'ETH', surface: 'linear-gradient(145deg,#59607f,#2c3047)', edge: '#c1c8f0' },
-  {
-    name: 'Circle',
-    surface: 'linear-gradient(145deg,#e9f1fb,#a9c2e3)',
-    edge: '#ffffff',
-    note: 'Placeholder mark. Not the official Circle logo.',
-  },
+  { name: 'Circle', surface: 'linear-gradient(145deg,#e9f1fb,#a9c2e3)', edge: '#ffffff' },
   { name: 'Arc', surface: 'linear-gradient(145deg,#f4f1ff,#bdb8ee)', edge: '#ffffff' },
 ]
 
 /**
- * Official artwork lives in public/logos/. Until a file is there, the marked placeholder shows instead.
- * cirBTC: public/logos/cirbtc.png   Circle: public/logos/circle.png
+ * Official artwork lives in public/logos/. The files are shown exactly as supplied, never redrawn.
+ * Circle: public/logos/circle.png (official, 1536x1024 transparent PNG).
+ * cirBTC: public/logos/cirbtc.png. Until that file exists the marked placeholder shows instead.
+ * `cover` fills the square tile with the centre of a wide image. circle.png has empty side margins,
+ * and its logo and glow sit inside the centred square, so nothing is cut off or altered.
  */
-function OfficialLogo({ src, label, fallback }: { src: string; label: string; fallback: React.ReactNode }) {
+function OfficialLogo({ src, label, fallback, cover = false }: { src: string; label: string; fallback: React.ReactNode; cover?: boolean }) {
   const [failed, setFailed] = useState(false)
   if (failed) return <>{fallback}</>
-  return <img src={src} alt={label} draggable={false} onError={() => setFailed(true)} className="h-full w-full select-none object-contain" />
+  return (
+    <img
+      src={src}
+      alt={label}
+      draggable={false}
+      onError={() => setFailed(true)}
+      className={`h-full w-full select-none ${cover ? 'object-cover object-center' : 'object-contain'}`}
+    />
+  )
 }
 
-function CirclePlaceholder() {
-  return (
-    <svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true">
-      <circle cx="19" cy="24" r="12" fill="none" stroke="#1a5aa8" strokeWidth="5" />
-      <circle cx="29" cy="24" r="12" fill="none" stroke="#2d7be0" strokeWidth="5" opacity="0.85" />
-    </svg>
-  )
+/** Shown only if circle.png cannot load. A plain label, not a logo. */
+function CircleLabel() {
+  return <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-[#1a5aa8]">Circle</span>
 }
 
 function CirBtcPlaceholder() {
@@ -72,7 +74,7 @@ function KindIcon({ kind }: { kind: number }) {
     case 3:
       return <TokenETH variant="branded" size="100%" />
     case 4:
-      return <OfficialLogo src="/logos/circle.png" label="Circle" fallback={<CirclePlaceholder />} />
+      return <OfficialLogo src="/logos/circle.png" label="Circle" fallback={<CircleLabel />} cover />
     default:
       return <NetworkArc variant="branded" size="100%" />
   }
@@ -90,6 +92,25 @@ export const SPECIAL_NAME: Record<number, string> = {
   [SPECIAL.COL]: 'Column clear',
   [SPECIAL.BOMB]: 'Color bomb',
   [SPECIAL.BLAST]: 'Blast',
+}
+
+/** A round coin carrying the same logo as the game tile. Used for decorative floating tokens only. */
+export function TokenCoin({ kind }: { kind: number }) {
+  const meta = KIND_META[kind]
+  return (
+    <div
+      className="relative h-full w-full rounded-full"
+      style={{
+        background: meta.surface,
+        border: `2px solid ${meta.edge}66`,
+        boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -8px 14px rgba(0,0,0,0.16), 0 10px 24px rgba(0,0,0,0.4)',
+      }}
+    >
+      <div className="absolute inset-[16%]">
+        <KindIcon kind={kind} />
+      </div>
+    </div>
+  )
 }
 
 export function TileFace({ kind, special, selected }: { kind: number; special: Special; selected?: boolean }) {

@@ -13,7 +13,7 @@ This is the **project memory** - what Arc Studio remembers about building this a
 Architecture notes:
 - `src/game/` is the deterministic engine (seeded RNG). The browser and the server import the same code, so the server replays moves to recompute the score. Never use Math.random or clocks in it. Tile kind order (USDC, EURC, cirBTC, ETH, Circle, Arc) is part of the seed contract.
 - Contract authorizes via EIP-712 `ScoreAuthorization` signed by `SCORE_SIGNER_PRIVATE_KEY` (in `.env`, never print it). Daily start requires a free wallet signature (prevents someone burning another wallet's daily run).
-- cirBTC and Circle tiles load `public/logos/cirbtc.png` and `public/logos/circle.png` and fall back to marked placeholders when the files are missing. The user said they uploaded official logos, but no files reached the project; ask for them again. Never redraw or approximate the logos.
+- The Circle tile shows the official `public/logos/circle.png` (supplied by the user via GitHub). The cirBTC tile loads `public/logos/cirbtc.png` and falls back to a marked placeholder until that official file is provided. Never redraw or approximate the logos.
 - Leaderboards/profiles come from `server/indexer.ts` (reads ScoreSubmitted events from the deployment block into `server/data/index.json`), ranked by `server/leaderboard.ts`. Achievements come from `server/store.ts` player records (verified games) plus indexed events. Submission UI state is `src/blockchain/submissionState.ts`: success only on a mined receipt with status success.
 - Moves must stay >= 500 ms apart (server replay rule), so animation timings in `useGame.ts` must not be shortened, even with animations off.
 
@@ -61,3 +61,4 @@ bun run dev
 - State lives only in PostgreSQL (`db/migrations/index.ts`, applied automatically). `bun run server` is a local-development wrapper around the same handler.
 - Relative imports in `api/`, `server/`, `db/` and `src/game/` use `.js` suffixes so they load in Node ESM on Vercel. Keep that convention for any file the API imports.
 - `.env.production` is committed on purpose and holds only public values. `.env.example` lists names only. Never put secrets in `VITE_` variables.
+- Visual layer: `Background.tsx` (fixed, behind everything) and `FloatingTokens.tsx` (home page only) are decorative, `pointer-events-none`, and animate transform/opacity only. Never give `body` a background in `index.css`: it paints above negative z-index layers and hides the whole backdrop. Honor `html[data-motion='off']` and `prefers-reduced-motion` for every new animation.

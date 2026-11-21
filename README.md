@@ -59,9 +59,9 @@ bun run check            # lint and typecheck
 
 `contracts/script/DeployArcMatch36Score.s.sol` deploys the contract. Set `OWNER` and `SIGNER`, then run it with `forge script ... --broadcast` from your own wallet.
 
-### Official token artwork (two files still required)
+### Official token artwork
 
-The cirBTC and Circle tiles are meant to use the official logos, which have not been added yet. Until `public/logos/cirbtc.png` and `public/logos/circle.png` exist, those two tiles show clearly marked placeholder marks. Do not treat the placeholders as official branding. The USDC, EURC, ETH and Arc tiles use the icon library's marks.
+The Circle tile uses the official logo in `public/logos/circle.png`, shown exactly as supplied. The cirBTC tile still shows a clearly marked placeholder until the official file is added at `public/logos/cirbtc.png`; do not treat that placeholder as official branding. The USDC, EURC, ETH and Arc tiles use the icon library's marks.
 
 ## Network and deployment (Arc Testnet)
 

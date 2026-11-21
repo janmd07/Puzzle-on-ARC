@@ -64,7 +64,7 @@ function AppInner() {
 
   return (
     <div className="min-h-dvh">
-      <Background />
+      <Background calm={view !== 'home'} />
       <Header view={view} onNavigate={setView} />
       <NetworkBanner />
       {!SCORE_CONTRACT && (

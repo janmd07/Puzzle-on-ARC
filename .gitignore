@@ -17,3 +17,4 @@ traces.jsonl
 
 # Local serverless-runtime test output
 .vtest/
+.vercel
