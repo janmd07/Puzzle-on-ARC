@@ -1,5 +1,5 @@
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core'
-export const BASE = 'http://127.0.0.1:4173'
+export const BASE = process.env.BASE ?? 'http://127.0.0.1:4173'
 export const ADDR = '0x1111111111111111111111111111111111111111'
 export const MOCK = `
 (() => {

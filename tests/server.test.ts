@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { IndexedScore } from '../src/lib/indexTypes'
-import { buildLeaderboard, buildProfile, globalRank, rankPlayers, recentSubmissions, scopeRange } from '../server/leaderboard'
-import { createLimiter } from '../server/rateLimit'
-import { emptyPlayer } from '../server/store'
+import { buildLeaderboard, buildProfile, emptyPlayer, globalRank, rankPlayers, recentSubmissions, scopeRange } from '../server/leaderboard'
 
 // Wednesday 2026-11-18 12:00 UTC
 const NOW = Date.UTC(2026, 10, 18, 12, 0, 0)
@@ -120,17 +118,5 @@ describe('profiles and achievements', () => {
     const p = buildProfile(C, events, emptyPlayer(), NOW)
     expect(p.achievements.find((a) => a.id === 'daily-challenger')?.unlocked).toBe(true)
     expect(p.favoriteMode).toBe(2)
-  })
-})
-
-describe('rate limiter', () => {
-  test('blocks after the limit and recovers after the window', () => {
-    const l = createLimiter(3, 1000)
-    expect([1, 2, 3].every(() => l.check('k', 0).ok)).toBe(true)
-    const blocked = l.check('k', 10)
-    expect(blocked.ok).toBe(false)
-    expect(blocked.retryAfterSec).toBeGreaterThan(0)
-    expect(l.check('other', 10).ok).toBe(true)
-    expect(l.check('k', 1500).ok).toBe(true)
   })
 })

@@ -12,3 +12,8 @@ traces.jsonl
 *.log
 *.tmp
 .DS_Store
+!.env.example
+!.env.production
+
+# Local serverless-runtime test output
+.vtest/

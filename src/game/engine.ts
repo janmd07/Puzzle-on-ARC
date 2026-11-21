@@ -2,7 +2,7 @@
  * Puzzle on ARC game engine. Pure and deterministic: no DOM, no clocks, no
  * Math.random. The browser plays with it and the server replays with it.
  */
-import { randInt } from './rng'
+import { randInt } from './rng.js'
 
 export const COLS = 6
 export const ROWS = 6

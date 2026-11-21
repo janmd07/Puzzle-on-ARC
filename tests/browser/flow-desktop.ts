@@ -38,7 +38,10 @@ await ctx.route(/rpc\.testnet\.arc\.io/, async (route) => {
 })
 
 let seed = 0
-page.on('response', async (r) => { if (r.url().endsWith('/api/session') && r.request().method() === 'POST') { try { seed = ((await r.json()) as { seed: number }).seed } catch { /* ignore */ } } })
+const apiOrigin = process.env.API_ORIGIN
+const apiHits = { external: 0, sameOrigin: 0 }
+page.on('request', (r) => { const u = r.url(); if (apiOrigin && u.startsWith(apiOrigin + '/')) apiHits.external++; else if (u.includes('/api/')) apiHits.sameOrigin++ })
+page.on('response', async (r) => { if (/\/(api\/)?session$/.test(r.url().split('?')[0]) && r.request().method() === 'POST') { try { seed = ((await r.json()) as { seed: number }).seed } catch { /* ignore */ } } })
 
 const text = (re: RegExp) => page.getByText(re).first()
 const waitText = async (re: RegExp, ms = 15000) => { await text(re).waitFor({ timeout: ms }) }
@@ -203,6 +206,7 @@ const anim = page.getByRole('button', { name: /Turn animations off/ }).first()
 await anim.click(); await page.waitForTimeout(200)
 check('Animation toggle sets data-motion=off', (await page.evaluate(() => document.documentElement.dataset.motion)) === 'off')
 
+if (apiOrigin) check('All API calls went to the configured score server origin', apiHits.external > 20 && apiHits.sameOrigin === 0, `${apiHits.external} external, ${apiHits.sameOrigin} same-origin`)
 console.log('\nconsole/page errors:', errors.length ? errors : 'none')
 console.log(`\n${results.filter((r) => r[1]).length}/${results.length} checks passed`)
 await b.close()

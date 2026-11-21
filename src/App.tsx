@@ -71,7 +71,8 @@ function AppInner() {
         <p className="bg-[var(--danger)]/15 px-4 py-2 text-center text-sm">The score contract address is not configured (VITE_SCORE_CONTRACT_ADDRESS).</p>
       )}
       {!serverUp && (
-        <p className="bg-[var(--danger)]/15 px-4 py-2 text-center text-sm">The score server is not reachable. You can browse, but starting a game needs it.</p>
+        <p className="bg-[var(--danger)]/15 px-4 py-2 text-center text-sm">
+          The score server is not reachable. You can browse, but starting a game needs it.</p>
       )}
       <main>
         {view === 'home' && <HomeView onNavigate={setView} />}

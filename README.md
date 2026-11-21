@@ -13,30 +13,43 @@ Built with [Arc Studio](https://studio.arc.io)
 
 ## Development
 
-Prerequisites: [Bun](https://bun.sh) and [Foundry](https://getfoundry.sh).
+Prerequisites: [Bun](https://bun.sh), [Foundry](https://getfoundry.sh) (only for the contract), and a PostgreSQL database.
 
 ```bash
 bun install
-bun run server   # score server on :3001
-bun run dev      # app on :5173, proxies /api to the score server
+cp .env.example .env     # then fill in the values (see below)
+bun run server           # local API on :3001 (applies database migrations on first request)
+bun run dev              # app on :5173, proxies /api to the local API
 ```
 
 ### Environment variables
 
-Set these in `.env`. Never commit it.
+`.env.example` lists every variable. Names only are listed here.
 
+Browser (public, build time):
+- `VITE_SCORE_CONTRACT_ADDRESS`: address of the deployed score contract. Committed for production builds in `.env.production`.
+- `VITE_API_BASE_URL`: where the API lives. Defaults to same-origin `/api`.
+
+Score API (server only, never exposed to the browser):
+- `DATABASE_URL`: PostgreSQL connection string.
 - `SCORE_SIGNER_PRIVATE_KEY`: private key of the wallet that signs score approvals. Its address must match the signer set on the contract.
-- `VITE_SCORE_CONTRACT_ADDRESS`: address of the deployed score contract (public).
-- `PORT`: optional, score server port (default 3001).
-- `INDEX_START_BLOCK`: optional, block where leaderboard indexing starts (defaults to the contract's deployment block).
-- `RPC_URL_Arc_Testnet`: optional, your own RPC URL for indexing; recommended when deploying the score server.
-- `RPC_PROXY_BASE_URL`, `RPC_PROXY_TOKEN`, `RPC_PROXY_CHAINS`: optional, provided by Arc Studio. When present, the score server uses them to read Arc Testnet. Otherwise it falls back to the public RPC.
+- `VITE_SCORE_CONTRACT_ADDRESS`: the API reads the same contract address at runtime.
+- `CRON_SECRET`: protects the scheduled indexing endpoint.
+- `INDEX_START_BLOCK`: block where indexing starts (the contract's deployment block).
+- `RPC_URL_Arc_Testnet`: optional, your own RPC URL for indexing.
+- `CORS_ORIGINS`: optional, only when the site and API are on different origins.
+- `RPC_PROXY_BASE_URL`, `RPC_PROXY_TOKEN`, `RPC_PROXY_CHAINS`: optional, provided by Arc Studio. When present they are used to read Arc Testnet.
+
+### Production deployment
+
+Everything runs on Vercel: the static site, the API as Vercel Functions under `/api`, PostgreSQL from the Neon integration in the Vercel Marketplace, and a Vercel Cron Job for indexing. Step-by-step setup is in [docs/deployment.md](docs/deployment.md).
 
 ### Build and test
 
 ```bash
 bun run build            # production build of the app
-bun run test             # engine, replay, leaderboard and submission tests
+bun run test             # engine, replay, leaderboard, API and database tests (needs PostgreSQL)
+bun run db:migrate       # apply database migrations (also applied automatically by the API)
 bun run contracts:build  # compile the contract
 bun run contracts:test   # contract tests
 bun run check            # lint and typecheck

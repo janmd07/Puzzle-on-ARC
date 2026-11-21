@@ -23,6 +23,15 @@ export interface Authorization {
   signature: `0x${string}`
 }
 
+const rawBase = import.meta.env.VITE_API_BASE_URL as string | undefined
+const validBase = rawBase && /^(https?:\/\/\S+|\/[\w\-/]*)$/.test(rawBase.trim()) ? rawBase.trim().replace(/\/+$/, '') : undefined
+
+/** True when the app was built to call a score server on another origin (VITE_API_BASE_URL). */
+export const API_IS_EXTERNAL = validBase !== undefined && /^https?:/.test(validBase)
+/** Where the score API lives: same-origin `/api` (Vercel Functions in production, a Vite proxy in dev) unless VITE_API_BASE_URL says otherwise. */
+export const API_BASE = validBase ?? '/api'
+const apiUrl = (path: string) => `${API_BASE}${path}`
+
 interface ApiFail {
   ok: false
   error: string
@@ -31,7 +40,7 @@ interface ApiFail {
 async function post<T>(path: string, body: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(apiUrl(path), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -56,9 +65,10 @@ export async function submitMoves(sessionId: string, moves: MoveRecord[]) {
 
 export async function getHealth(): Promise<{ dayId: number; dayEndsAt: number; signer: string } | null> {
   try {
-    const res = await fetch('/api/health')
+    const res = await fetch(apiUrl('/health'))
     if (!res.ok) return null
-    return (await res.json()) as { dayId: number; dayEndsAt: number; signer: string }
+    const data = (await res.json()) as { ok?: boolean; dayId: number; dayEndsAt: number; signer: string }
+    return data.ok ? data : null
   } catch {
     return null
   }
@@ -70,7 +80,7 @@ export async function getHealth(): Promise<{ dayId: number; dayEndsAt: number; s
 async function get<T>(path: string): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`/api${path}`)
+    res = await fetch(apiUrl(path))
   } catch {
     throw new Error('Could not reach the score server.')
   }

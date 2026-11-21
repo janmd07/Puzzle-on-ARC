@@ -2,7 +2,7 @@
  * Replays a recorded game from its seed. The server uses this to recompute the
  * score itself and never trusts a score sent by the browser.
  */
-import { applyMove, createGame, type GameState } from './engine'
+import { applyMove, createGame, type GameState } from './engine.js'
 import {
   MAX_RECORDED_MOVES,
   MIN_MOVE_INTERVAL_MS,
@@ -10,7 +10,7 @@ import {
   TIME_ATTACK_GRACE_MS,
   GAME_MODE,
   type GameMode,
-} from './modes'
+} from './modes.js'
 
 export interface MoveRecord {
   a: number

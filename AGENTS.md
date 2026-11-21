@@ -55,3 +55,9 @@ Mainnet was requested but not configured: the user must confirm the mainnet warn
 bun install
 bun run dev
 ```
+
+## Production deployment
+- Everything runs on Vercel: static site, API as one Vercel Function (`api/index.ts` -> `server/handler.ts`), PostgreSQL from the Neon Marketplace integration, Vercel Cron (`/api/cron/index`) for indexing. No separately hosted server. Details in `docs/deployment.md`.
+- State lives only in PostgreSQL (`db/migrations/index.ts`, applied automatically). `bun run server` is a local-development wrapper around the same handler.
+- Relative imports in `api/`, `server/`, `db/` and `src/game/` use `.js` suffixes so they load in Node ESM on Vercel. Keep that convention for any file the API imports.
+- `.env.production` is committed on purpose and holds only public values. `.env.example` lists names only. Never put secrets in `VITE_` variables.

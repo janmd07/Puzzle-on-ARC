@@ -11,7 +11,18 @@ import type {
   PlayerProfile,
   Scope,
 } from '../src/lib/indexTypes'
-import type { PlayerRecord } from './store'
+
+/** Per-wallet record of games the server replayed and accepted. Persisted in the `players` table. */
+export interface PlayerRecord {
+  verifiedGames: number
+  bestChain: number
+  /** Most distinct token kinds cleared in a single game. */
+  bestKindCount: number
+  everMatched: boolean
+  everCombo: boolean
+}
+
+export const emptyPlayer = (): PlayerRecord => ({ verifiedGames: 0, bestChain: 0, bestKindCount: 0, everMatched: false, everCombo: false })
 
 const DAY = 86_400
 

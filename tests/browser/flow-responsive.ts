@@ -10,7 +10,7 @@ const b = await launch()
 for (const [name, w, h, touch] of [['tablet', 820, 1180, true], ['mobile', 375, 760, true], ['small-desktop', 1024, 768, false]] as const) {
   const { page, errors } = await newPage(b, { width: w, height: h, touch })
   let seed = 0
-  page.on('response', async (r) => { if (r.url().endsWith('/api/session') && r.request().method() === 'POST') { try { seed = ((await r.json()) as { seed: number }).seed } catch { /* ignore */ } } })
+  page.on('response', async (r) => { if (/\/(api\/)?session$/.test(r.url().split('?')[0]) && r.request().method() === 'POST') { try { seed = ((await r.json()) as { seed: number }).seed } catch { /* ignore */ } } })
   await page.goto(BASE, { waitUntil: 'networkidle' })
   check(`[${name}] home: no horizontal overflow`, (await overflow(page)) === 0, `scrollWidth overflow ${await overflow(page)}px`)
   await page.screenshot({ path: `${SH}r-${name}-home.png` })

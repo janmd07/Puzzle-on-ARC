@@ -101,3 +101,30 @@ The product name is "Puzzle on ARC" everywhere: page title, description and soci
 The cirBTC and Circle official logo files are still not in the project (`public/logos/` is empty). Marked placeholders remain; both files are still required at `public/logos/cirbtc.png` and `public/logos/circle.png`.
 
 Final checks after the branding change: lint 0 errors, typecheck clean, 42 tests pass, production build succeeds, browser title and social title read "Puzzle on ARC", no "ARC MATCH" text remains in the source, built pages or docs, desktop browser flow 34/34, responsive flow 36/36. The header brand now also shows on 360px phones.
+
+## Update 7: production deployment preparation (Vercel frontend + separate score server)
+
+Diagnosis of the two production errors:
+1. "Score contract address is not configured": the address lived only in the sandbox `.env`, which is ignored by Git and not part of a Vercel build. It is now committed in `.env.production` (public value only).
+2. "Score server is not reachable": the frontend called `/api`, which in development is a Vite proxy to a local server. A Vercel deployment has no such server.
+
+Changes: the frontend reads `VITE_API_BASE_URL` (falls back to `/api`); the score server supports `CORS_ORIGINS` and `DATA_DIR`; added `.env.example`, `.env.production`, `vercel.json`, `Dockerfile`, `.dockerignore`, a `start` script, `docs/deployment.md`, and a test that the frontend ABI equals the deployed contract ABI. The score server is deliberately not converted to serverless functions (see docs/deployment.md).
+
+Verified in this sandbox:
+- Arc Testnet RPC reports chain ID 5042002 and the contract at `0x9a84014cf4fa85267486c714efe3e39afa142b06` has bytecode.
+- Frontend ABI matches the deployment record (8 tests).
+- A clean checkout build (no `.env`) embeds the contract address from `.env.production`, embeds the API URL, and contains no secret variable names.
+- The score server started in production mode on a different port and data folder; `/health` returns the signer, contract and chain ID; CORS preflight is allowed for the configured origin and a `*.vercel.app` pattern, and refused for other origins.
+- The full browser flow (35/35 checks) ran against a production build served from one origin and a score server on another: wallet connect, Arc Testnet detection, Classic game with 60 real clicks, server replay validation and signed authorization, results states, leaderboard reads of the real indexed 9,085 score (fresh index from the deployment block), profile. All 27 API calls went to the configured server origin.
+
+Not done (needs your accounts): deploying the score server to a host, setting `VITE_API_BASE_URL` / `CORS_ORIGINS` / `SCORE_SIGNER_PRIVATE_KEY` there, redeploying Vercel, and testing the public URL. The Dockerfile has not been built here. No new onchain transaction was sent.
+
+## Update 8: Vercel-native backend (replaces the separate score server)
+
+The long-running Bun server, its JSON files, its Dockerfile and the self-hosting guide were removed. The API now runs as one Vercel Function with PostgreSQL state and a Vercel Cron indexer. See docs/deployment.md for architecture, plan limits, variables and the manual steps (Neon integration, environment variables, redeploy).
+
+Verified in this sandbox (real PostgreSQL 18, real Arc Testnet RPC, no Vercel account):
+- Unit and database tests: migrations (idempotent, concurrent), concurrent session consumption, replay protection, forged scores, daily one-per-wallet-per-day under concurrency, signature binding, persistent rate limits, indexer cursor, idempotency, failure recovery, lock safety, cron authorization, API validation, CORS, health, full game flow with profile and achievements.
+- A Node-runtime check compiles the API to plain ES modules and runs it in separate Node processes: a session created by one process was validated by another, the leaderboard read the real 9,085 score and transaction hash from Arc Testnet starting at the deployment block, and the cron route enforced its secret.
+
+Not verified: an actual Vercel deployment, the Neon integration, the Vercel Cron invocation, and the public URL, because they need your Vercel account.
