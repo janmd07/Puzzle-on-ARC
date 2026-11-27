@@ -85,19 +85,22 @@ export function useGame(fx: GameFx) {
     setTimeout(() => setBanner((b) => (b?.id === id ? null : b)), 1300)
   }
 
-  const submit = useCallback(async () => {
+  /** Validates the finished game, or fetches a fresh approval for an already verified one. Returns the approval. */
+  const submit = useCallback(async (): Promise<Authorization | null> => {
     const s = sessionRef.current
-    if (!s) return
-    setValidation('validating')
+    if (!s) return null
+    setValidation((v) => (v === 'authorized' ? v : 'validating'))
     setValidationError(null)
     try {
       const out = await submitMoves(s.sessionId, movesRef.current)
       setAuthorization(out.authorization)
       setVerifiedScore(out.score)
       setValidation('authorized')
+      return out.authorization
     } catch (e) {
       setValidationError(e instanceof Error ? e.message : 'Validation failed.')
-      setValidation('rejected')
+      setValidation((v) => (v === 'authorized' ? v : 'rejected'))
+      return null
     }
   }, [])
 

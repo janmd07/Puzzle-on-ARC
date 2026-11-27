@@ -20,6 +20,8 @@ await ctx.route(/rpc\.testnet\.arc\.io/, async (route) => {
   if (!body) return route.continue()
   const one = async (r: { id: number; method: string; params: unknown[] }) => {
     hits.push(r.method + ':' + String(r.params?.[0]).slice(0, 12))
+    // The mock wallet address has no USDC on Arc. Report a balance so the pre-flight fee check can pass.
+    if (r.method === 'eth_getBalance' && String(r.params[0]).toLowerCase() === '0x1111111111111111111111111111111111111111') return { jsonrpc: '2.0', id: r.id, result: '0x56bc75e2d63100000' }
     if (r.method === 'eth_getTransactionReceipt' && FAKE_RE.test(String(r.params[0]))) {
       if (fake.mode === 'pending') return { jsonrpc: '2.0', id: r.id, result: null }
       const h = String(r.params[0])
@@ -187,7 +189,7 @@ check('Search with no match shows empty state', await text(/No wallet matches th
 await page.getByPlaceholder(/Search wallet/).fill('')
 for (const tab of ['Today', 'This week', 'This month']) { await page.getByRole('tab', { name: tab }).click(); await page.waitForTimeout(800) }
 await page.getByRole('tab', { name: 'Time Attack' }).click(); await page.waitForTimeout(900)
-check('Time Attack filter shows empty state (no Time Attack scores yet)', await text(/No accepted scores in this view yet/).isVisible())
+check('Time Attack filter shows its scores, or the empty state when there are none', (await text(/No accepted scores in this view yet/).isVisible()) || (await page.locator('a[href*="/tx/0x"]').count()) > 0)
 await page.screenshot({ path: SH + '20-leaderboard-empty-filter.png' })
 
 // profile of the real test wallet

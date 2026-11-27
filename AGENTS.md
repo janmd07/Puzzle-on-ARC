@@ -62,3 +62,12 @@ bun run dev
 - Relative imports in `api/`, `server/`, `db/` and `src/game/` use `.js` suffixes so they load in Node ESM on Vercel. Keep that convention for any file the API imports.
 - `.env.production` is committed on purpose and holds only public values. `.env.example` lists names only. Never put secrets in `VITE_` variables.
 - Visual layer: `Background.tsx` (fixed, behind everything) and `FloatingTokens.tsx` (home page only) are decorative, `pointer-events-none`, and animate transform/opacity only. Never give `body` a background in `index.css`: it paints above negative z-index layers and hides the whole backdrop. Honor `html[data-motion='off']` and `prefers-reduced-motion` for every new animation.
+
+## Score submission (do not weaken)
+- `useScoreSubmission` (`src/blockchain/submitScore.ts`) simulates `submitScore` against the chain BEFORE the wallet opens, estimates gas (with headroom, passed to the wallet), checks the USDC fee balance, then sends. Contract errors are decoded by name because the ABI in `src/lib/contract.ts` carries the contract's custom errors.
+- `describeError` walks the whole cause chain. Gotcha: viem words EVERY `writeContract` failure as "The contract function ... reverted with the following reason: <wallet text>", so the word "reverted" alone is not a contract revert. Only an RPC `execution reverted` answer (code 3) or a decoded error name is.
+- Never send a score that is pending or confirmed. A score already on-chain is recognised (contract answers `SessionAlreadySubmitted`) and its transaction is found with `findSubmissionTx` (chain only, no index needed).
+- A verified score is never lost: the server keeps every validated session. `GET /api/pending/:address` lists the ones not on-chain, `POST /api/session/:id/submit` with no moves re-issues the approval, and `PendingScores` shows them on the Play page.
+- Classic and Time Attack have no submission limit. Only unfinished (never verified) sessions are capped per wallet and the oldest are dropped. Daily keeps one session per wallet per day.
+- Tests that send transactions use throwaway wallets with the key in a file outside the repo (`KEYFILE`). Never a personal wallet, never commit a key.
+- Every push to `main` auto-deploys on Vercel. Add `[skip deploy]` to the commit message to hold a push back (`ignoreCommand` in `vercel.json`). Do not push to `main` without telling the user it will deploy, unless the message carries that marker.

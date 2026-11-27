@@ -113,6 +113,31 @@ export async function getProfile(address: string) {
   return get<{ profile: PlayerProfile; status: IndexerStatus }>(`/profile/${address}`)
 }
 
+export interface PendingScore {
+  sessionId: `0x${string}`
+  mode: GameMode
+  score: number
+  validatedAt: number
+}
+
+/** Verified scores for this wallet that are not on-chain yet (for example after a failed transaction). */
+export async function getPending(address: string) {
+  return get<{ pending: PendingScore[] }>(`/pending/${address}`)
+}
+
+export interface SessionStatus {
+  sessionId: `0x${string}`
+  player: string
+  mode: GameMode
+  status: 'active' | 'validating' | 'validated' | 'rejected'
+  score: number | null
+  onchain: { txHash: `0x${string}`; blockNumber: number; timestamp: number } | null
+}
+
+export async function getSessionStatus(sessionId: string) {
+  return get<SessionStatus & { ok: true }>(`/session/${sessionId}`)
+}
+
 /** Asks the indexer to read new blocks now, so a just-confirmed score shows up quickly. */
 export async function refreshIndex() {
   return post<{ ok: true; status: IndexerStatus }>('/index/refresh', {})

@@ -66,3 +66,16 @@ The signer key lives in the sandbox `.env`. Copy it from there into Vercel yours
 - The public Arc RPC rate-limits bursts. Measured here: 10,000-block ranges succeed and 50,000-block ranges fail, and a burst of about 57 quick requests was throttled. The indexer waits and resumes later instead of failing. Set `RPC_URL_Arc_Testnet` for steadier indexing.
 - Smart-contract wallets that cannot produce a plain message signature cannot start a Daily Challenge.
 - Vercel preview deployments share the database connected to Preview. Use Neon branching if you want them isolated.
+
+## API routes added for reliable score submission
+
+- `GET /api/pending/<wallet>`: verified scores for that wallet that are not on-chain yet (used by the "verified scores waiting" panel).
+- `GET /api/session/<sessionId>`: where a session stands, including its transaction once the indexer has seen it.
+- `POST /api/session/<sessionId>/submit` with `{"moves": []}` on an already verified session returns the stored score with a fresh signed approval. It never changes the score.
+
+All three are covered by the database tests. They need no new environment variables.
+
+## Pushing without deploying
+
+The Vercel Git integration deploys every push to `main`. To push a commit and hold the deployment back, put `[skip deploy]` anywhere in the commit message. `vercel.json` has an `ignoreCommand` that cancels the build when it finds that text; commits without it deploy as usual. To deploy a held-back commit later, push a new commit without the marker, or run `vercel deploy --prod` from the project folder.
+

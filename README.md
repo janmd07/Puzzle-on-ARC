@@ -2,6 +2,8 @@
 
 A 6x6 match-3 arcade game where you clear USDC, EURC, cirBTC, ETH, Circle and Arc tiles, then record your score on the Arc blockchain. Players get a results screen, share cards, achievements, a profile, and leaderboards by day, week, month and mode. Pick Classic (60 moves), Time Attack (90 seconds) or the Daily Challenge (same board for everyone, one run per wallet per day).
 
+Classic and Time Attack have no play limit: play as many games as you like and put every completed, verified score on Arc. If a transaction is cancelled or fails, the verified score is kept. It shows up under "verified scores waiting" on the Play page, and you can submit it later without playing again. Submitting a score that is already on Arc is detected and nothing is sent twice. The Daily Challenge keeps its rule of one scored run per wallet per day.
+
 Built with [Arc Studio](https://studio.arc.io)
 
 ## Tech stack
@@ -54,6 +56,15 @@ bun run contracts:build  # compile the contract
 bun run contracts:test   # contract tests
 bun run check            # lint and typecheck
 ```
+
+### Real-chain tests (throwaway wallets only)
+
+Scripts in `tests/` and `tests/browser/` play real games and send real transactions on Arc Testnet. They need a throwaway test wallet whose key sits in a file outside the repository (set `KEYFILE`), funded from the Arc Testnet faucet. Never use a personal wallet. They are not part of `bun run test`.
+
+- `tests/prod-submit.ts`, `tests/prod-improve.ts`: play against a live API and submit scores.
+- `tests/daily-check.ts`: Daily Challenge rules against the API and the contract.
+- `tests/live-find-tx.ts`: finds a score's transaction from the chain alone.
+- `tests/browser/prod-wallet.ts`: full browser run with a signing wallet, including cancelled, failed and retried submissions and recovery of unsent scores.
 
 ### Deploying the contract yourself
 

@@ -27,7 +27,8 @@ interface Props {
   validationError: string | null
   authorization: Authorization | null
   verifiedScore: number | null
-  onRetryValidation: () => void
+  /** Fetches a fresh approval for this verified session. */
+  onRetryValidation: () => Promise<Authorization | null>
   onPlayAgain: () => void
   onNavigate: (v: View) => void
 }
@@ -122,7 +123,7 @@ export function ResultsScreen(p: Props) {
     ['Personal best', best !== undefined && best > 0n ? best.toLocaleString() : '-'],
   ]
 
-  const busy = sub.state === 'validating' || sub.state === 'awaiting-wallet' || sub.state === 'pending'
+  const busy = sub.state === 'validating' || sub.state === 'preparing' || sub.state === 'awaiting-wallet' || sub.state === 'pending'
 
   return (
     <motion.section
@@ -186,7 +187,7 @@ export function ResultsScreen(p: Props) {
           {sub.state === 'rejected' && (
             <div className="mt-2 text-sm text-[var(--muted)]">
               <p>{p.validationError}</p>
-              <button onClick={p.onRetryValidation} className="btn-ghost mt-3 min-h-11 rounded-full px-4 text-sm">
+              <button onClick={() => void p.onRetryValidation()} className="btn-ghost mt-3 min-h-11 rounded-full px-4 text-sm">
                 Check again
               </button>
             </div>
@@ -211,7 +212,17 @@ export function ResultsScreen(p: Props) {
             </div>
           )}
 
+          {sub.notice && <p className="mt-2 text-xs text-[var(--subtle)]">{sub.notice}</p>}
           {sub.error && <p className="mt-2 text-sm text-[var(--danger)]">{sub.error}</p>}
+          {sub.error && sub.state === 'failed' && (
+            <p className="mt-1 text-xs text-[var(--subtle)]">Your score is verified and saved. You can try again without playing again.</p>
+          )}
+          {sub.details && (
+            <details className="mt-1 text-xs text-[var(--subtle)]">
+              <summary className="cursor-pointer">Technical details</summary>
+              <p className="mono mt-1 break-words">{sub.details}</p>
+            </details>
+          )}
           {sub.walletMismatch && p.authorization && (
             <p className="mt-2 text-sm text-[var(--danger)]">
               Your wallet changed. Switch back to <span className="mono">{shortAddress(p.authorization.player)}</span> to submit this score.
@@ -230,7 +241,11 @@ export function ResultsScreen(p: Props) {
                   disabled={busy || sub.walletMismatch}
                   className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-full text-base tracking-wide"
                 >
-                  {sub.state === 'awaiting-wallet' ? (
+                  {sub.state === 'preparing' ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" /> Checking with Arc...
+                    </>
+                  ) : sub.state === 'awaiting-wallet' ? (
                     <>
                       <Loader2 size={18} className="animate-spin" /> Approve in your wallet...
                     </>

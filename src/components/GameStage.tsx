@@ -96,7 +96,7 @@ export function GameStage({ g, onNavigate }: { g: Game; onNavigate: (v: View) =>
               validationError={g.validationError}
               authorization={g.authorization}
               verifiedScore={g.verifiedScore}
-              onRetryValidation={() => void g.retryValidation()}
+              onRetryValidation={g.retryValidation}
               onPlayAgain={playAgain}
               onNavigate={onNavigate}
             />

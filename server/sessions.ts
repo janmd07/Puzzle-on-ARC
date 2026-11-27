@@ -23,6 +23,7 @@ export const MAX_SCORE = 100_000
 export const SESSION_TTL_MS = 2 * 60 * 60 * 1000
 /** A claim older than this is considered abandoned (crashed function) and may be taken over. */
 export const CLAIM_TIMEOUT_MS = 2 * 60 * 1000
+/** Unfinished games kept per wallet. Older ones are discarded, never counted as submissions. */
 const MAX_ACTIVE_PER_PLAYER = 20
 
 export interface ApiResult {
@@ -69,11 +70,14 @@ export async function createSession(body: Record<string, unknown>, now = Date.no
     }
     seed = dailySeed(dayId)
   } else {
-    const { rows } = await getPool().query<{ n: string }>(
-      "SELECT count(*) AS n FROM sessions WHERE player = $1 AND status = 'active' AND started_at_ms > $2",
-      [player, now - SESSION_TTL_MS],
+    // Classic and Time Attack are unlimited. Unfinished (never submitted) games only count against a
+    // small housekeeping cap, and the oldest ones are dropped to make room instead of blocking the player.
+    await getPool().query(
+      `DELETE FROM sessions WHERE id IN (
+         SELECT id FROM sessions WHERE player = $1 AND status = 'active' AND mode <> 2
+         ORDER BY started_at_ms DESC OFFSET $2)`,
+      [player, MAX_ACTIVE_PER_PLAYER - 1],
     )
-    if (Number(rows[0].n) >= MAX_ACTIVE_PER_PLAYER) return fail(429, 'Too many unfinished games. Finish or wait for them to expire.')
   }
 
   const id = toHex(randomBytes(32))
@@ -235,4 +239,44 @@ export async function maintenance(now = Date.now()): Promise<{ sessionsDeleted: 
   const del = await getPool().query("DELETE FROM sessions WHERE status = 'active' AND mode <> 2 AND started_at_ms < $1", [now - 24 * 3600_000])
   await getPool().query('DELETE FROM rate_limits WHERE reset_at_ms < $1', [now - 3600_000])
   return { sessionsDeleted: del.rowCount ?? 0 }
+}
+
+/** Where one session stands, including its on-chain record once the indexer has seen it. */
+export async function sessionStatus(id: string): Promise<ApiResult> {
+  const { rows } = await getPool().query<{
+    id: string
+    player: string
+    mode: number
+    status: string
+    score: number | null
+    tx_hash: string | null
+    block_number: string | null
+    block_timestamp: string | null
+  }>(
+    `SELECT s.id, s.player, s.mode, s.status, s.score, e.tx_hash, e.block_number, e.block_timestamp
+       FROM sessions s LEFT JOIN score_events e ON e.session_id = s.id WHERE s.id = $1`,
+    [id],
+  )
+  const r = rows[0]
+  if (!r) return fail(404, 'Session not found or expired.')
+  return ok({
+    sessionId: r.id,
+    player: r.player,
+    mode: r.mode,
+    status: r.status,
+    score: r.score,
+    onchain: r.tx_hash ? { txHash: r.tx_hash, blockNumber: Number(r.block_number), timestamp: Number(r.block_timestamp) } : null,
+  })
+}
+
+/** Verified scores that are not on-chain yet, newest first. A failed transaction never loses one. */
+export async function listPending(address: string): Promise<ApiResult> {
+  const { rows } = await getPool().query<{ id: string; mode: number; score: number; validated_at: Date }>(
+    `SELECT s.id, s.mode, s.score, s.validated_at FROM sessions s
+      WHERE s.player = $1 AND s.status = 'validated'
+        AND NOT EXISTS (SELECT 1 FROM score_events e WHERE e.session_id = s.id)
+      ORDER BY s.validated_at DESC LIMIT 20`,
+    [address.toLowerCase()],
+  )
+  return ok({ pending: rows.map((r) => ({ sessionId: r.id, mode: r.mode, score: r.score, validatedAt: r.validated_at.getTime() })) })
 }

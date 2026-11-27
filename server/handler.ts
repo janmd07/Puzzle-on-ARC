@@ -12,7 +12,7 @@ import { CHAIN_ID, corsRules, getConfig, missingConfig } from './env.js'
 import { getIndexerStatus, loadEvents, runIndexer, syncOnRead } from './indexer.js'
 import { buildLeaderboard, buildProfile, recentSubmissions } from './leaderboard.js'
 import { hit, type Bucket } from './rateLimit.js'
-import { createSession, getPlayer, maintenance, recordAchievements, submitSession, type ApiResult } from './sessions.js'
+import { createSession, getPlayer, listPending, maintenance, recordAchievements, sessionStatus, submitSession, type ApiResult } from './sessions.js'
 
 const SCOPES: Scope[] = ['global', 'daily', 'weekly', 'monthly']
 const intParam = (v: string | null, d: number) => (v !== null && /^\d{1,6}$/.test(v) ? Number(v) : d)
@@ -110,6 +110,10 @@ async function route(req: Request, path: string, url: URL): Promise<ApiResult> {
       await syncOnRead()
       return ok({ rows: recentSubmissions(await loadEvents(), 10), status: await getIndexerStatus() })
     }
+    const pend = /^\/pending\/(0x[0-9a-fA-F]{40})$/.exec(path)
+    if (pend) return listPending(pend[1])
+    const sess = /^\/session\/(0x[0-9a-f]{64})$/.exec(path)
+    if (sess) return sessionStatus(sess[1])
     const prof = /^\/profile\/(0x[0-9a-fA-F]{40})$/.exec(path)
     if (prof) {
       await syncOnRead()

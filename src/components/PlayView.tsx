@@ -4,6 +4,7 @@ import { ConnectKitButton } from 'connectkit'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import { GAME_MODE, MODES, type GameMode } from '@/game/modes'
 import { GameStage } from './GameStage'
+import { PendingScores } from './PendingScores'
 import type { useGame } from '@/hooks/useGame'
 import type { View } from './Header'
 import { ARC_CHAIN_ID } from '@/lib/contract'
@@ -44,6 +45,8 @@ export function PlayView({ g, onNavigate }: { g: Game; onNavigate: (v: View) => 
           <p className="mt-1 text-sm text-[var(--muted)]">{MODES[GAME_MODE.DAILY].blurb} Open the Daily Challenge page.</p>
         </button>
       </div>
+
+      <PendingScores />
 
       {g.startError && (
         <p className="mt-4 flex items-start gap-2 rounded-2xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 p-3 text-sm">

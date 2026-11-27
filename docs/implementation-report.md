@@ -128,3 +128,8 @@ Verified in this sandbox (real PostgreSQL 18, real Arc Testnet RPC, no Vercel ac
 - A Node-runtime check compiles the API to plain ES modules and runs it in separate Node processes: a session created by one process was validated by another, the leaderboard read the real 9,085 score and transaction hash from Arc Testnet starting at the deployment block, and the cron route enforced its secret.
 
 Not verified: an actual Vercel deployment, the Neon integration, the Vercel Cron invocation, and the public URL, because they need your Vercel account.
+
+## Update 9: score submission audit and fix
+
+Full report: [docs/score-submission-report.md](score-submission-report.md). Summary: pre-flight simulation, gas headroom, named contract errors, duplicate protection, safe retry, a "verified scores waiting" panel backed by new API routes, chain-only transaction lookup, and unlimited Classic and Time Attack play. 121 tests pass; real Arc Testnet runs with throwaway wallets confirmed Classic, Time Attack, Daily, retry after failures, pending recovery and duplicate protection. Not yet committed or deployed.
+
